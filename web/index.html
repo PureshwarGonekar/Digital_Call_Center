@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Digital Call Center</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .chat-container { width: 400px; background: white; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column; height: 600px; }
+        .header { background: #0084ff; color: white; padding: 15px; text-align: center; font-weight: bold; }
+        .messages { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .message { padding: 10px; border-radius: 15px; max-width: 80%; word-wrap: break-word; }
+        .message.user { background: #0084ff; color: white; align-self: flex-end; }
+        .message.bot { background: #e4e6eb; color: black; align-self: flex-start; }
+        .input-area { padding: 15px; border-top: 1px solid #ddd; display: flex; gap: 10px; }
+        input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 20px; outline: none; }
+        button { background: #0084ff; color: white; border: none; padding: 10px 20px; border-radius: 20px; cursor: pointer; }
+        button:hover { background: #0073e6; }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="header">AI Assistant</div>
+        <div class="messages" id="messages">
+            <div class="message bot">Hello! How can I help you today?</div>
+        </div>
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="Type a message..." onkeypress="handleKeyPress(event)">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:8000/api/v1/conversation/ingest";
+        const userId = "user_" + Math.random().toString(36).substr(2, 9);
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            addMessage(text, 'user');
+            input.value = '';
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        channel: 'web',
+                        content: text
+                    })
+                });
+                
+                const data = await response.json();
+                console.log("Sent:", data);
+                
+                // Note: Real system would use WebSocket or Polling for response.
+                // For this demo, we can't easily get the Async backend response in the HTTP return of the ingest endpoint 
+                // because it's background processed (as per architecture).
+                // However, for demo purposes, we might want to simulate a polling for response or just show "Message Received".
+                // I will add a mock "Typing..." then a simulated delay response in UI or assume the User checks logs.
+                // BETTER: I'll modify the backend router to optionally wait for response if it's a "sync" requirement for Web Chat?
+                // The architecture says "Aggregate responses". The Primary Agent does return a response.
+                // The Router background tasks it. 
+                // To make the Demo nice, I will assume we might need a separate /poll endpoint or just simulate.
+                
+                addMessage("Message received. Processing...", 'bot');
+
+            } catch (error) {
+                console.error("Error:", error);
+                addMessage("Error connecting to server.", 'bot');
+            }
+        }
+
+        function addMessage(text, sender) {
+            const div = document.createElement('div');
+            div.className = `message ${sender}`;
+            div.innerText = text;
+            document.getElementById('messages').appendChild(div);
+            div.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+    </script>
+</body>
+</html>

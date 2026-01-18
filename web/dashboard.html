@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Call Center Analytics</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background: #f4f4f9;
+            padding: 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .card h3 {
+            margin: 0 0 10px;
+            color: #666;
+        }
+
+        .card .value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Analytics Dashboard</h1>
+    <div class="grid">
+        <div class="card">
+            <h3>CSAT Score</h3>
+            <div class="value" id="csat">--</div>
+        </div>
+        <div class="card">
+            <h3>Avg Resolution Time</h3>
+            <div class="value" id="time">--</div>
+        </div>
+        <div class="card">
+            <h3>Escalation Rate</h3>
+            <div class="value" id="escalation">--</div>
+        </div>
+        <div class="card">
+            <h3>Active Calls</h3>
+            <div class="value" id="active">--</div>
+        </div>
+    </div>
+
+    <script>
+        async function fetchMetrics() {
+            try {
+                const response = await fetch('http://localhost:8000/api/v1/metrics/dashboard');
+                const data = await response.json();
+
+                document.getElementById('csat').innerText = data.csat;
+                document.getElementById('time').innerText = data.resolution_time_avg;
+                document.getElementById('escalation').innerText = data.escalation_rate;
+                document.getElementById('active').innerText = data.active_conversations;
+            } catch (e) {
+                console.error("Failed to fetch metrics", e);
+            }
+        }
+
+        fetchMetrics();
+        setInterval(fetchMetrics, 5000);
+    </script>
+</body>
+
+</html>
